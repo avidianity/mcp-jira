@@ -252,6 +252,8 @@ function convertTable(node: AdfNode): string {
 
 // ─── Markdown → ADF ─────────────────────────────────────────────────────────
 
+const HEADING_PATTERN = /^(#{1,6})\s+(.+)/;
+
 export function markdownToAdf(markdown: string): AdfDocument {
   const lines = markdown.split('\n');
   const content: AdfNode[] = [];
@@ -296,7 +298,7 @@ export function markdownToAdf(markdown: string): AdfDocument {
     }
 
     // Heading
-    const headingMatch = /^(#{1,6})\s+(.+)/.exec(line);
+    const headingMatch = HEADING_PATTERN.exec(line);
     if (headingMatch !== null) {
       const hashes = headingMatch[1];
       const headingText = headingMatch[2];
@@ -386,7 +388,7 @@ export function markdownToAdf(markdown: string): AdfDocument {
       if (
         paraLine === undefined ||
         paraLine.trim() === '' ||
-        paraLine.startsWith('#') ||
+        HEADING_PATTERN.test(paraLine) ||
         paraLine.startsWith('```') ||
         paraLine.startsWith('>') ||
         /^\s*[-*+]\s/.test(paraLine) ||
@@ -397,12 +399,14 @@ export function markdownToAdf(markdown: string): AdfDocument {
       paraLines.push(paraLine);
       i++;
     }
-    if (paraLines.length > 0) {
-      content.push({
-        type: 'paragraph',
-        content: parseInlineContent(paraLines.join(' ')),
-      });
+    if (paraLines.length === 0) {
+      paraLines.push(line);
+      i++;
     }
+    content.push({
+      type: 'paragraph',
+      content: parseInlineContent(paraLines.join(' ')),
+    });
   }
 
   return { version: 1, type: 'doc', content };
